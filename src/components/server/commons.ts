@@ -1,1 +1,1 @@
-export { LoginIcon, LogoutIcon } from '@juki-team/base-ui/server-components';
+export { LoginIcon, LogoutIcon, OpenInNewIcon } from '@juki-team/base-ui/server-components';

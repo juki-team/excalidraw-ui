@@ -1,7 +1,7 @@
 'use client';
 
-import { jukiApiManager } from '@juki-team/base-ui/settings';
-import { Button, ButtonLoader, Input, LoginIcon, LogoutIcon, T, UserChip } from 'components';
+import { Button, ButtonLoader, Input, LoginIcon, LogoutIcon, OpenInNewIcon, T, UserChip } from 'components';
+import { jukiApiManager } from 'config';
 import { authorizedRequest, cleanRequest, openNewTab } from 'helpers';
 import { useJukiNotification, useJukiUser, useRouterStore, useUIStore, useUserStore } from 'hooks';
 import { useState } from 'react';
@@ -43,38 +43,44 @@ export default function Page() {
           </Button>
         )}
       </div>
-      <div className="jk-col gap jk-pg jk-br-ie bc-we">
+      <div className="jk-col gap jk-pg jk-br-ie bc-we stretch">
         {isLogged ? (
           <>
-            <T className="tt-se">create a new excalidraw</T>
-            <Input
-              label={<T className="tt-se">name</T>}
-              value={name}
-              onChange={setName}
-            />
-            <ButtonLoader
-              onClick={async (setLoaderStatus) => {
-                setLoaderStatus(Status.LOADING);
-                const { url, ...options } = jukiApiManager.API_V2.excalidraw.create({ body: { name } });
-                const response = cleanRequest<ContentResponseType<{ key: string }>>(
-                  await authorizedRequest(url, options),
-                );
-                if (notifyResponse(response, setLoaderStatus)) {
-                  openNewTab(`/${response.content.key}`);
-                }
-              }}
-            >
-              <T className="tt-se">create</T>
-            </ButtonLoader>
+            <form className="jk-col gap">
+              <T className="tt-se">create a new excalidraw</T>
+              <Input
+                expand
+                label={<T className="tt-se">name</T>}
+                value={name}
+                onChange={setName}
+              />
+              <ButtonLoader
+                submit
+                expand
+                onClick={async (setLoaderStatus) => {
+                  setLoaderStatus(Status.LOADING);
+                  const { url, ...options } = jukiApiManager.API_V2.excalidraw.create({ body: { name } });
+                  const response = cleanRequest<ContentResponseType<{ key: string }>>(
+                    await authorizedRequest(url, options),
+                  );
+                  if (notifyResponse(response, setLoaderStatus)) {
+                    openNewTab(`/${response.content.key}`);
+                  }
+                }}
+              >
+                <T className="tt-se">create</T>
+              </ButtonLoader>
+            </form>
             <div className="jk-divider"><T className="tt-ue">or</T></div>
             <T className="tt-se">join an excalidraw</T>
             <Input
+              expand
               label={<T className="tt-se">key</T>}
               value={excalidrawKey}
               onChange={setExcalidrawKey}
             />
             <Link href={`/${excalidrawKey}`} target="_blank" rel="noopener noreferrer">
-              <Button>
+              <Button submit icon={<OpenInNewIcon />} expand>
                 <T className="tt-se">join</T>
               </Button>
             </Link>
