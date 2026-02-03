@@ -14,7 +14,7 @@ export type {
 
 export type { ImageCmpProps } from '@juki-team/base-ui/types';
 
-export type  {} from '@juki-team/base-ui/types';
+export type  { AppendSearchParamsType, DeleteSearchParamsType, SetSearchParamsType } from '@juki-team/base-ui/types';
 
 export type {} from 'swr';
 
