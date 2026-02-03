@@ -1,5 +1,4 @@
 import { Metadata } from 'next';
-import { JUKI_SERVICE_V2_URL } from './settings';
 
 export const DEFAULT_METADATA: Metadata = {
   title: {
@@ -54,16 +53,5 @@ export const DEFAULT_METADATA: Metadata = {
       //   media: '(device-width: 768px) and (device-height: 1024px)',
       // },
     ],
-  },
-};
-
-export const API = {
-  EXCALIDRAW: {
-    CREATE: () => {
-      return `${JUKI_SERVICE_V2_URL}/excalidraw`;
-    },
-    DATA: (excalidrawKey: string) => {
-      return `${JUKI_SERVICE_V2_URL}/excalidraw/${excalidrawKey}/data`;
-    },
   },
 };
