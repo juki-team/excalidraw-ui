@@ -1,23 +1,20 @@
 'use client';
 
 import { useCursors, useMembers } from '@ably/spaces/react';
-import { CaptureUpdateAction, Excalidraw, MainMenu } from '@excalidraw/excalidraw';
+import { CaptureUpdateAction, Excalidraw, MainMenu, restoreElements } from '@excalidraw/excalidraw';
 import type {
   NonDeletedExcalidrawElement,
   Ordered,
   OrderedExcalidrawElement,
 } from '@excalidraw/excalidraw/element/types';
 import { Collaborator, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
-import { useFetcher } from '@juki-team/base-ui';
 import { LiveMap, PathObject, Value } from 'ably/liveobjects';
 import { Button, T } from 'components';
-import { API } from 'config/constants';
 import { consoleError, consoleInfo, consoleWarn, isStringJson } from 'helpers';
 import {
   useAblyStore,
   useCallback,
   useEffect,
-  useJukiNotification,
   useMemo,
   useRef,
   useRouterStore,
@@ -87,38 +84,63 @@ const SyncMembers = memo(function SyncMembersCmp({ excalidrawAPI }: { excalidraw
       // console.info('updateScene cols cur', pendingCollaboratorsRef.current);
       excalidrawAPI?.updateScene({ collaborators: pendingCollaboratorsRef.current });
       cursorThrottleRef.current = null;
-    }, 200);
+    }, 100);
     
   });
   
   return null;
 });
 
-const getCachedElements = (data: Record<string, string> | undefined, lastVersions: RefObject<Map<string, number>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
-  let hasNewData = false;
+const getElementKey = (element: OrderedExcalidrawElement) => {
+  return `${element.version}:${element.versionNonce}-${element.isDeleted}`;
+  if (element.type === 'freedraw') {
+    return JSON.stringify({
+      version: element.version,
+      points: element.points,
+      lastCommittedPoint: element.lastCommittedPoint,
+      isDeleted: element.isDeleted,
+    });
+  }
+  return JSON.stringify({ version: element.version, isDeleted: element.isDeleted });
+};
+
+const getCachedElements = (data: Record<string, string> | undefined, lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
+  
+  const elementsRecovered = [];
   for (const [ , element ] of Object.entries(data || {})) {
     if (isStringJson(element)) {
       const elementParsed = JSON.parse(element);
-      if (lastVersions.current.get(elementParsed.id) !== elementParsed.version) {
-        hasNewData = true;
-      }
-      if ((lastVersions.current.get(elementParsed.id) || 0) <= elementParsed.version) {
-        elementsCacheRef.current.set(elementParsed.id, elementParsed);
-        lastVersions.current.set(elementParsed.id, elementParsed.version);
-      }
+      elementsRecovered.push(elementParsed);
     }
   }
-  return hasNewData;
+  
+  const elements = restoreElements(elementsRecovered, null);
+  
+  let hasNewData = false;
+  for (const element of elements) {
+    // if (lastVersions.current.get(elementParsed.id) !== elementParsed.version) {
+    //   hasNewData = true;
+    // }
+    if (lastVersions.current.get(element.id) !== getElementKey(element)) {
+      elementsCacheRef.current.set(element.id, element);
+      lastVersions.current.set(element.id, getElementKey(element));
+      hasNewData = true;
+    }
+  }
+  
+  return { hasNewData, elements };
 };
 
-const syncElements = (elements: readonly Ordered<NonDeletedExcalidrawElement>[], lastVersions: RefObject<Map<string, number>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
+const syncElements = (elements: readonly Ordered<NonDeletedExcalidrawElement>[], lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
   for (const element of elements) {
     elementsCacheRef.current.set(element.id, element);
-    lastVersions.current.set(element.id, element.version);
+    lastVersions.current.set(element.id, getElementKey(element));
   }
 };
 
-const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | null) => {
+const delay = 200;
+
+const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | null, onChangeDebounceTimeoutRef: RefObject<NodeJS.Timeout | null>) => {
   
   const realtimeClient = useAblyStore(store => store.realtimeClient);
   const channel = useMemo(() => realtimeClient?.channels.get('room:' + roomKey, { modes: [ 'OBJECT_SUBSCRIBE', 'OBJECT_PUBLISH' ] }), [ realtimeClient, roomKey ]);
@@ -164,14 +186,13 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
     if (elementsObject && excalidrawAPI) {
       setTimeout(() => {
         try {
-          getCachedElements(elementsObject.compact(), lastVersionsRef, elementsCacheRef);
-          const elements = structuredClone(Array.from(elementsCacheRef.current.values()));
+          const { elements } = getCachedElements(elementsObject.compact(), lastVersionsRef, elementsCacheRef);
           excalidrawAPI.updateScene({
             appState: {},
             elements,
             captureUpdate: CaptureUpdateAction.NEVER,
           });
-          syncElements(excalidrawAPI?.getSceneElements() ?? [], lastVersionsRef, elementsCacheRef);
+          // syncElements(excalidrawAPI.getSceneElements() ?? [], lastVersionsRef, elementsCacheRef);
           setStarting(false);
         } catch (err) {
           consoleError('Failed to init Excalidraw data:', err);
@@ -180,41 +201,49 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
     }
   }, [ excalidrawAPI, lastVersionsRef, liveObject ]);
   
-  const throttleTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const updatesDebounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   useEffect(() => {
     
     const elementsObject = liveObject?.get('elements');
-    if (elementsObject) {
+    if (elementsObject && excalidrawAPI) {
       const { unsubscribe } = elementsObject.subscribe(() => {
         
-        if (throttleTimeoutRef.current) {
-          return;
+        if (updatesDebounceTimeoutRef.current) {
+          clearTimeout(updatesDebounceTimeoutRef.current);
         }
         
-        throttleTimeoutRef.current = setTimeout((elementsObject, excalidrawAPI, lastVersionsRef, elementsCacheRef) => {
-          
-          if (getCachedElements(elementsObject.compact(), lastVersionsRef, elementsCacheRef)) {
-            const elements = structuredClone(Array.from(elementsCacheRef.current.values()));
-            excalidrawAPI?.updateScene({
+        const processUpdates = () => {
+          if (onChangeDebounceTimeoutRef.current) {
+            updatesDebounceTimeoutRef.current = setTimeout(processUpdates, delay);
+            return;
+          }
+          const {
+            hasNewData,
+            elements,
+          } = getCachedElements(elementsObject.compact(), lastVersionsRef, elementsCacheRef);
+          if (hasNewData) {
+            excalidrawAPI.updateScene({
               appState: {},
               elements,
               captureUpdate: CaptureUpdateAction.NEVER,
             });
-            syncElements(excalidrawAPI?.getSceneElements() ?? [], lastVersionsRef, elementsCacheRef);
+            // syncElements(excalidrawAPI.getSceneElements() ?? [], lastVersionsRef, elementsCacheRef);
           }
-          throttleTimeoutRef.current = null;
-        }, 400, elementsObject, excalidrawAPI, lastVersionsRef, elementsCacheRef);
+          updatesDebounceTimeoutRef.current = null;
+        };
         
+        updatesDebounceTimeoutRef.current = setTimeout(processUpdates, delay);
       });
+      
       return () => {
         unsubscribe();
-        if (throttleTimeoutRef.current) {
-          clearTimeout(throttleTimeoutRef.current);
+        if (updatesDebounceTimeoutRef.current) {
+          clearTimeout(updatesDebounceTimeoutRef.current);
         }
       };
     }
-  }, [ excalidrawAPI, lastVersionsRef, liveObject ]);
+  }, [ excalidrawAPI, lastVersionsRef, liveObject, onChangeDebounceTimeoutRef ]);
   
   const stateRef = useRef<{
     publishQueue: Map<string, OrderedExcalidrawElement>,
@@ -276,8 +305,10 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
     syncing,
     starting,
     liveObject,
-    onChangeElement: useCallback((element: OrderedExcalidrawElement) => {
-      stateRef.current.publishQueue.set(element.id, element);
+    onChangeElements: useCallback((elements: OrderedExcalidrawElement[]) => {
+      for (const element of elements) {
+        stateRef.current.publishQueue.set(element.id, element);
+      }
     }, []),
     lastVersionsRef,
     elementsCacheRef,
@@ -286,38 +317,25 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
 
 const LOCAL_STORAGE_KEY = (key: string) => 'jk-excalidraw-data/' + key;
 
-export default function ExcalidrawButton() {
+export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string }) {
   
   const [ excalidrawAPI, setExcalidrawAPI ] = useState<ExcalidrawImperativeAPI | null>(null);
   const positionRef = useRef({ x: 0, y: 0, zoom: 0 });
-  const { addWarningNotification } = useJukiNotification();
   
   useTrackCursor(positionRef);
   const { Link } = useUIStore(store => store.components);
-  const params = useRouterStore(store => store.routeParams);
-  const pushRoute = useRouterStore(store => store.pushRoute);
-  const excalidrawKey = params.key as string;
   const searchParams = useRouterStore(store => store.searchParams);
   const setSearchParams = useRouterStore(store => store.setSearchParams);
   const roomKey = searchParams.get(QueryParamKey.ROOM);
-  
-  const { isLoading, data, error } = useFetcher(API.EXCALIDRAW.DATA(excalidrawKey));
-  
-  useEffect(() => {
-    if (!isLoading && (error || !data?.success)) {
-      addWarningNotification(<T>excalidraw not found</T>);
-      pushRoute('/');
-    }
-  }, [ addWarningNotification, data, error, isLoading, pushRoute ]);
-  
+  const onChangeDebounceTimeoutRef = useRef<NodeJS.Timeout>(null);
   const {
     starting,
     syncing,
     liveObject,
-    onChangeElement,
+    onChangeElements,
     lastVersionsRef,
     elementsCacheRef,
-  } = useObject(roomKey || excalidrawKey, excalidrawAPI);
+  } = useObject(excalidrawKey, excalidrawAPI, onChangeDebounceTimeoutRef);
   
   useEffect(() => {
     if (!roomKey && excalidrawKey) {
@@ -357,10 +375,10 @@ export default function ExcalidrawButton() {
         zIndex: 'var(--zi-excalidraw)',
       }}
     >
-      {(starting || syncing || isLoading) && (
+      {(starting || syncing) && (
         <div className="jk-overlay-backdrop jk-br-ie jk-overlay jk-row extend">
           <div className="jk-row" style={{ alignItems: 'baseline' }}>
-            <T className="tt-se">{isLoading ? 'loading' : starting ? 'starting' : 'syncing'}</T>&nbsp;
+            <T className="tt-se">{starting ? 'starting' : 'syncing'}</T>&nbsp;
             <div className="dot-flashing" />
           </div>
         </div>
@@ -376,15 +394,30 @@ export default function ExcalidrawButton() {
           positionRef.current.zoom = appState.zoom.value;
           const data = { appState };
           localStorage.setItem(LOCAL_STORAGE_KEY(excalidrawKey), JSON.stringify(data));
-          if (appState.cursorButton === 'up') {
+          const isFinishedAction = appState.cursorButton === 'up';
+          
+          if (onChangeDebounceTimeoutRef.current) {
+            clearTimeout(onChangeDebounceTimeoutRef.current);
+          }
+          
+          const processElements = () => {
+            const changedElements: OrderedExcalidrawElement[] = [];
             structuredClone(elements).forEach((element) => {
               const prevVersion = lastVersionsRef.current.get(element.id);
-              if (element.version > (prevVersion || 0)) {
-                lastVersionsRef.current.set(element.id, element.version);
+              if (getElementKey(element) !== prevVersion) {
+                lastVersionsRef.current.set(element.id, getElementKey(element));
                 elementsCacheRef.current.set(element.id, element);
-                onChangeElement(element);
+                changedElements.push(element);
               }
             });
+            if (changedElements.length) {
+              onChangeElements(changedElements);
+            }
+            onChangeDebounceTimeoutRef.current = null;
+          };
+          
+          if (isFinishedAction) {
+            onChangeDebounceTimeoutRef.current = setTimeout(processElements, delay);
           }
         }}
         renderTopRightUI={() => {

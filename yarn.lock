@@ -962,10 +962,10 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@juki-team/base-ui@^1.4.10":
-  version "1.4.10"
-  resolved "https://npm.pkg.github.com/download/@juki-team/base-ui/1.4.10/989637aeabee2cb0ce5ee228e6c3ccf2737d7f1a#989637aeabee2cb0ce5ee228e6c3ccf2737d7f1a"
-  integrity sha512-pEKCCnI37XQw2CVICAW/scx4f9qdF73/Ezvc6OTO+mZFNvbE8SKEIehsOGKp88gTyS+N9JFuwjVJVjFByUcJVg==
+"@juki-team/base-ui@^1.4.11":
+  version "1.4.11"
+  resolved "https://npm.pkg.github.com/download/@juki-team/base-ui/1.4.11/ec521b7a7c357aaec9d3d148859e1667fbcbac00#ec521b7a7c357aaec9d3d148859e1667fbcbac00"
+  integrity sha512-AasWqO7OUoj+/X8H4nKoflvTIvzyQWJHCfYuq6jIbW66i27wNa+dCaScN3iA4ZlGGdKpZzYKFAAUx3gP0YIPpg==
   dependencies:
     "@codemirror/autocomplete" "^6.20.0"
     "@codemirror/lang-cpp" "^6.0.3"

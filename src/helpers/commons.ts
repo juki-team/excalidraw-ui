@@ -11,4 +11,5 @@ export {
   getAuthorizedRequest,
   openNewTab,
   authorizedRequest,
+  oneTab,
 } from '@juki-team/base-ui/helpers';

@@ -1,11 +1,11 @@
 'use client';
 
+import { jukiApiManager } from '@juki-team/base-ui/settings';
 import { Button, ButtonLoader, Input, LoginIcon, LogoutIcon, T, UserChip } from 'components';
-import { API } from 'config/constants';
 import { authorizedRequest, cleanRequest, openNewTab } from 'helpers';
 import { useJukiNotification, useJukiUser, useRouterStore, useUIStore, useUserStore } from 'hooks';
 import { useState } from 'react';
-import { ContentResponseType, HTTPMethod, QueryParamKey, Status } from 'types';
+import { ContentResponseType, QueryParamKey, Status } from 'types';
 
 export default function Page() {
   
@@ -55,13 +55,10 @@ export default function Page() {
             <ButtonLoader
               onClick={async (setLoaderStatus) => {
                 setLoaderStatus(Status.LOADING);
-                const response = cleanRequest<ContentResponseType<{ key: string }>>(await authorizedRequest(
-                  API.EXCALIDRAW.CREATE(),
-                  {
-                    method: HTTPMethod.POST,
-                    body: JSON.stringify({ name }),
-                  },
-                ));
+                const { url, ...options } = jukiApiManager.API_V2.excalidraw.create({ body: { name } });
+                const response = cleanRequest<ContentResponseType<{ key: string }>>(
+                  await authorizedRequest(url, options),
+                );
                 if (notifyResponse(response, setLoaderStatus)) {
                   openNewTab(`/${response.content.key}`);
                 }
