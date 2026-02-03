@@ -19,7 +19,27 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "config": [
+        "./src/config"
+      ],
+      "config/constants": [
+        "./src/config/constants"
+      ],
+      "helpers": [
+        "./src/helpers"
+      ],
+      "hooks": [
+        "./src/hooks"
+      ],
+      "components": [
+        "./src/components"
+      ],
+      "store": [
+        "./src/store"
+      ],
+      "types": [
+        "./src/types"
+      ]
     }
   },
   "include": [

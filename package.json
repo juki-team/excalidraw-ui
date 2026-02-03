@@ -3,12 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "caddy:clean": "sudo killall caddy && rm -rf ~/Library/Application\\ Support/Caddy",
+    "caddy": "caddy run --config Caddyfile",
+    "dev": "next dev -p 3075",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "pull": "yarn add @juki-team/commons @juki-team/base-ui"
   },
   "dependencies": {
+    "@ably/spaces": "^0.5.2",
+    "@juki-team/base-ui": "^1.4.10",
+    "@juki-team/commons": "^0.0.1061",
+    "@vercel/analytics": "^1.6.1",
+    "ably": "^2.17.1",
     "next": "16.1.6",
     "react": "19.2.3",
     "react-dom": "19.2.3"
