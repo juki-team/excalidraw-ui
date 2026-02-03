@@ -12,7 +12,7 @@ export type {
   ErrorResponseType,
 } from '@juki-team/commons';
 
-export type {} from '@juki-team/base-ui/types';
+export type { ImageCmpProps } from '@juki-team/base-ui/types';
 
 export type  {} from '@juki-team/base-ui/types';
 
@@ -20,6 +20,6 @@ export type {} from 'swr';
 
 export type {} from 'next/dist/pages/_app';
 
-export type {} from 'react';
+export type { FC } from 'react';
 
 export { QueryParamKey } from '@juki-team/base-ui/enums';
