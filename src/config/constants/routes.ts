@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { JUKI_SERVICE_V1_URL } from './settings';
+import { JUKI_SERVICE_V2_URL } from './settings';
 
 export const DEFAULT_METADATA: Metadata = {
   title: {
@@ -60,10 +60,10 @@ export const DEFAULT_METADATA: Metadata = {
 export const API = {
   EXCALIDRAW: {
     CREATE: () => {
-      return `${JUKI_SERVICE_V1_URL}/excalidraw`;
+      return `${JUKI_SERVICE_V2_URL}/excalidraw`;
     },
     DATA: (excalidrawKey: string) => {
-      return `${JUKI_SERVICE_V1_URL}/excalidraw/${excalidrawKey}/data`;
+      return `${JUKI_SERVICE_V2_URL}/excalidraw/${excalidrawKey}/data`;
     },
   },
 };
