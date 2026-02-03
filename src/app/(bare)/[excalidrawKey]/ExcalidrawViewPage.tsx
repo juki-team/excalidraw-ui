@@ -2,11 +2,7 @@
 
 import { useCursors, useMembers } from '@ably/spaces/react';
 import { CaptureUpdateAction, Excalidraw, MainMenu, restoreElements } from '@excalidraw/excalidraw';
-import type {
-  NonDeletedExcalidrawElement,
-  Ordered,
-  OrderedExcalidrawElement,
-} from '@excalidraw/excalidraw/element/types';
+import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import { Collaborator, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
 import { LiveMap, PathObject, Value } from 'ably/liveobjects';
 import { Button, T } from 'components';
@@ -29,30 +25,11 @@ import { QueryParamKey } from 'types';
 const SyncMembers = memo(function SyncMembersCmp({ excalidrawAPI }: { excalidrawAPI: ExcalidrawImperativeAPI | null }) {
   const { members } = useMembers();
   
-  // useEffect(() => {
-  //   const collaborators = new Map();
-  //   const state = excalidrawAPI?.getAppState();
-  //   const currentCollaborators = state?.collaborators as Map<string, Collaborator> || new Map();
-  //   members.forEach((value) => {
-  //     collaborators.set(value.clientId, {
-  //       ...currentCollaborators.get(value.clientId),
-  //       username: value.profileData?.username || '',
-  //       avatarUrl: value.profileData?.avatar || '',
-  //     });
-  //   });
-  //
-  //   // console.info('updateScene cols', collaborators);
-  //   excalidrawAPI?.updateScene({ collaborators: collaborators });
-  // }, [ excalidrawAPI, members ]);
-  
   const clientId = useUserStore(store => store.clientId);
   const cursorThrottleRef = useRef<NodeJS.Timeout>(null);
   const pendingCollaboratorsRef = useRef(new Map());
   
   useCursors((cursorUpdate) => {
-    if (cursorUpdate.clientId === clientId) {
-      // return;
-    }
     const state = excalidrawAPI?.getAppState();
     const x = cursorUpdate.position.x;
     const y = cursorUpdate.position.y;
@@ -93,15 +70,15 @@ const SyncMembers = memo(function SyncMembersCmp({ excalidrawAPI }: { excalidraw
 
 const getElementKey = (element: OrderedExcalidrawElement) => {
   return `${element.version}:${element.versionNonce}-${element.isDeleted}`;
-  if (element.type === 'freedraw') {
-    return JSON.stringify({
-      version: element.version,
-      points: element.points,
-      lastCommittedPoint: element.lastCommittedPoint,
-      isDeleted: element.isDeleted,
-    });
-  }
-  return JSON.stringify({ version: element.version, isDeleted: element.isDeleted });
+  // if (element.type === 'freedraw') {
+  //   return JSON.stringify({
+  //     version: element.version,
+  //     points: element.points,
+  //     lastCommittedPoint: element.lastCommittedPoint,
+  //     isDeleted: element.isDeleted,
+  //   });
+  // }
+  // return JSON.stringify({ version: element.version, isDeleted: element.isDeleted });
 };
 
 const getCachedElements = (data: Record<string, string> | undefined, lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
@@ -131,12 +108,12 @@ const getCachedElements = (data: Record<string, string> | undefined, lastVersion
   return { hasNewData, elements };
 };
 
-const syncElements = (elements: readonly Ordered<NonDeletedExcalidrawElement>[], lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
-  for (const element of elements) {
-    elementsCacheRef.current.set(element.id, element);
-    lastVersions.current.set(element.id, getElementKey(element));
-  }
-};
+// const syncElements = (elements: readonly Ordered<NonDeletedExcalidrawElement>[], lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
+//   for (const element of elements) {
+//     elementsCacheRef.current.set(element.id, element);
+//     lastVersions.current.set(element.id, getElementKey(element));
+//   }
+// };
 
 const delay = 200;
 

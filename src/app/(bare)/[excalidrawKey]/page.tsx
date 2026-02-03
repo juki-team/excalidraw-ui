@@ -9,6 +9,8 @@ type Props = {
   params: Promise<{ excalidrawKey: string }>
 }
 
+export const dynamic = 'force-dynamic';
+
 export default async function ProblemViewPage({ params }: Props) {
   
   const excalidrawKey = (await params).excalidrawKey;
