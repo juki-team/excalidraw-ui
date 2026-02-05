@@ -1,17 +1,17 @@
-# excalidraw-ui
+# Excalidraw UI
 
 A **real-time collaborative drawing application** built on [Excalidraw](https://excalidraw.com/), integrated as part of the **Juki Judge** platform - an educational platform designed to improve programming skills.
 
 ## Overview
 
-excalidraw-ui provides a digital whiteboard where multiple users can collaborate simultaneously on diagrams, sketches, and visual notes with instant synchronization.
+Excalidraw UI provides a digital whiteboard where multiple users can collaborate simultaneously on diagrams, sketches, and visual notes with instant synchronization.
 
 ## Features
 
 - **Real-time Collaboration** - Instant synchronization of changes between users
 - **Cursor Tracking** - See where other collaborators are drawing
 - **Member Presence** - View connected collaborators with avatars and names
-- **Persistence** - Drawings are saved to localStorage and synced with the Juki server
+- **Persistence** - Drawings are saved and synced with the Juki server
 - **Dynamic Routes** - Each drawing has its own URL (`/[excalidrawKey]`)
 
 ## Tech Stack
