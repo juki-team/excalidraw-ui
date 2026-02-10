@@ -417,7 +417,7 @@ export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string })
             <div className="jk-row gap nowrap" style={{ marginRight: 16 }}>
               <CopyToClipboard
                 text={`${window.location.origin}/${excalidrawKey}`}
-                tooltip={t('copy link and share')}
+                tooltipContent={t('copy link and share')}
               />
               <Link href="/">
                 <Button size="tiny">
