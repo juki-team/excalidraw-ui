@@ -13,8 +13,8 @@
   },
   "dependencies": {
     "@ably/spaces": "^0.5.2",
-    "@juki-team/base-ui": "^1.4.11",
-    "@juki-team/commons": "^0.0.1061",
+    "@juki-team/base-ui": "^1.4.20",
+    "@juki-team/commons": "^0.0.1062",
     "@vercel/analytics": "^1.6.1",
     "ably": "^2.17.1",
     "next": "16.1.6",

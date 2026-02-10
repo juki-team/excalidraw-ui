@@ -962,10 +962,10 @@
     "@jridgewell/resolve-uri" "^3.1.0"
     "@jridgewell/sourcemap-codec" "^1.4.14"
 
-"@juki-team/base-ui@^1.4.11":
-  version "1.4.11"
-  resolved "https://npm.pkg.github.com/download/@juki-team/base-ui/1.4.11/ec521b7a7c357aaec9d3d148859e1667fbcbac00#ec521b7a7c357aaec9d3d148859e1667fbcbac00"
-  integrity sha512-AasWqO7OUoj+/X8H4nKoflvTIvzyQWJHCfYuq6jIbW66i27wNa+dCaScN3iA4ZlGGdKpZzYKFAAUx3gP0YIPpg==
+"@juki-team/base-ui@^1.4.20":
+  version "1.4.20"
+  resolved "https://npm.pkg.github.com/download/@juki-team/base-ui/1.4.20/53574d2fd1c93a8d698ddf954330937230b1f0cd#53574d2fd1c93a8d698ddf954330937230b1f0cd"
+  integrity sha512-KM1RJE6MG2PC/ND51giKC7Lka5BXyWKiG6v8s/lN+443xaIwX/tfhbuuQHbiqeFKYKWb/le7roMU51FcshUiIA==
   dependencies:
     "@codemirror/autocomplete" "^6.20.0"
     "@codemirror/lang-cpp" "^6.0.3"
@@ -1027,10 +1027,10 @@
   resolved "https://npm.pkg.github.com/download/@juki-team/commons/0.0.1060/f6b3f388046a3520c74c7293ea3c61ca92510d43#f6b3f388046a3520c74c7293ea3c61ca92510d43"
   integrity sha512-RwzhcVBdzmnssLK7WdkdV/wG6ZOIqJm08A0St+4V4OSWDXwQeF+6S8CmEmTSu+jX83jqdoHY5GBQ7MOIs26PoQ==
 
-"@juki-team/commons@^0.0.1061":
-  version "0.0.1061"
-  resolved "https://npm.pkg.github.com/download/@juki-team/commons/0.0.1061/596bf344c0d4a70def9ffd15864d2036adb1c9b7#596bf344c0d4a70def9ffd15864d2036adb1c9b7"
-  integrity sha512-t9hcHx+uLfzUrpkBR6ZC+/vMvAZMG04gkIToiTegXvBSKLcenjopGhUzvFfi+xEhJwy0vePoV34uELdvmLTLYg==
+"@juki-team/commons@^0.0.1062":
+  version "0.0.1062"
+  resolved "https://npm.pkg.github.com/download/@juki-team/commons/0.0.1062/16c8f4d62659ffb9e46cd54bb340a772f480ec4c#16c8f4d62659ffb9e46cd54bb340a772f480ec4c"
+  integrity sha512-1dN1q8K6aTucld7QfRNal1DtONm0N0z08kYrYDgv/kwOdfD6s2ODBjsumqhNckkroKgk+lJDm7+t198cTioW2g==
 
 "@lezer/common@^1.0.0", "@lezer/common@^1.0.2", "@lezer/common@^1.0.3", "@lezer/common@^1.1.0", "@lezer/common@^1.2.0", "@lezer/common@^1.2.1", "@lezer/common@^1.3.0", "@lezer/common@^1.5.0":
   version "1.5.0"

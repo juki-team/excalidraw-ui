@@ -10,6 +10,7 @@ export type {
   PingResponseDTO,
   ContentsResponseType,
   ErrorResponseType,
+  MetadataResponseDTO,
 } from '@juki-team/commons';
 
 export type { ImageCmpProps } from '@juki-team/base-ui/types';

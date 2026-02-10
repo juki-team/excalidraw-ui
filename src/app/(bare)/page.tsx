@@ -2,7 +2,7 @@
 
 import { Button, ButtonLoader, Input, LoginIcon, LogoutIcon, OpenInNewIcon, T, UserChip } from 'components';
 import { jukiApiManager } from 'config';
-import { authorizedRequest, cleanRequest, openNewTab } from 'helpers';
+import { authorizedRequest, cleanRequest } from 'helpers';
 import { useJukiNotification, useJukiUser, useRouterStore, useUIStore, useUserStore } from 'hooks';
 import { useState } from 'react';
 import { ContentResponseType, QueryParamKey, Status } from 'types';
@@ -10,6 +10,7 @@ import { ContentResponseType, QueryParamKey, Status } from 'types';
 export default function Page() {
   
   const setSearchParams = useRouterStore(state => state.setSearchParams);
+  const pushRoute = useRouterStore(state => state.pushRoute);
   const { isLogged, imageUrl, nickname, company } = useUserStore(store => store.user);
   const [ name, setName ] = useState('');
   const [ excalidrawKey, setExcalidrawKey ] = useState('');
@@ -64,7 +65,7 @@ export default function Page() {
                     await authorizedRequest(url, options),
                   );
                   if (notifyResponse(response, setLoaderStatus)) {
-                    openNewTab(`/${response.content.key}`);
+                    pushRoute(`/${response.content.key}`);
                   }
                 }}
               >

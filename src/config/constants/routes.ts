@@ -2,12 +2,12 @@ import { Metadata } from 'next';
 
 export const DEFAULT_METADATA: Metadata = {
   title: {
-    template: 'Juki Judge | %s',
-    default: 'Juki Judge',
+    template: 'Juki Excalidraw | %s',
+    default: 'Juki Excalidraw',
   },
-  description: 'Juki Judge is designed to make people improve their programming skills',
-  applicationName: 'Juki Judge',
-  keywords: [ 'Juki Judge' ],
+  description: 'Create and collaborate on interactive whiteboards in real-time with Juki Excalidraw. Share your drawings instantly with your team.',
+  applicationName: 'Juki Excalidraw',
+  keywords: [ 'Juki Excalidraw', 'excalidraw', 'collaborative whiteboard', 'drawing', 'diagrams', 'real-time collaboration', 'juki' ],
   formatDetection: {
     email: false,
     address: false,
@@ -15,10 +15,10 @@ export const DEFAULT_METADATA: Metadata = {
   },
   openGraph: {
     type: 'website',
-    title: 'Juki Judge',
-    description: 'Juki Judge is designed to make people improve their programming skills',
-    siteName: 'Juki Judge',
-    url: 'https://judge.juki.app',
+    title: 'Juki Excalidraw',
+    description: 'Create and collaborate on interactive whiteboards in real-time with Juki Excalidraw. Share your drawings instantly with your team.',
+    siteName: 'Juki Excalidraw',
+    url: 'https://excalidraw.juki.app',
     images: [
       {
         url: 'https://images.juki.pub/assets/juki-judge-court.png',
@@ -26,12 +26,10 @@ export const DEFAULT_METADATA: Metadata = {
     ],
   },
   twitter: {
-    card: 'summary',
-    title: 'Juki Judge',
-    description: 'Juki Judge is designed to make people improve their programming skills',
-    // siteId: '1467726470533754880',
+    card: 'summary_large_image',
+    title: 'Juki Excalidraw',
+    description: 'Create and collaborate on interactive whiteboards in real-time with Juki Excalidraw. Share your drawings instantly with your team.',
     creator: '@oscar_gauss',
-    // creatorId: '1467726470533754880',
     images: [ 'https://images.juki.pub/assets/juki-judge-court.png' ], // Must be an absolute URL
   },
   verification: {
@@ -44,14 +42,10 @@ export const DEFAULT_METADATA: Metadata = {
   },
   appleWebApp: {
     capable: true,
-    title: 'Juki Judge',
+    title: 'Juki Excalidraw',
     statusBarStyle: 'default',
     startupImage: [
       '/icons/apple-touch-icon.png',
-      // {
-      //   url: '/assets/startup/apple-touch-startup-image-1536x2008.png',
-      //   media: '(device-width: 768px) and (device-height: 1024px)',
-      // },
     ],
   },
 };

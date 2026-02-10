@@ -4,6 +4,7 @@ import { useCursors, useMembers } from '@ably/spaces/react';
 import { CaptureUpdateAction, Excalidraw, MainMenu, restoreElements } from '@excalidraw/excalidraw';
 import type { OrderedExcalidrawElement } from '@excalidraw/excalidraw/element/types';
 import { Collaborator, ExcalidrawImperativeAPI } from '@excalidraw/excalidraw/types';
+import { CopyToClipboard } from '@juki-team/base-ui';
 import { LiveMap, PathObject, Value } from 'ably/liveobjects';
 import { Button, T } from 'components';
 import { consoleError, consoleInfo, consoleWarn, isStringJson } from 'helpers';
@@ -11,6 +12,7 @@ import {
   useAblyStore,
   useCallback,
   useEffect,
+  useI18nStore,
   useMemo,
   useRef,
   useRouterStore,
@@ -26,43 +28,55 @@ const SyncMembers = memo(function SyncMembersCmp({ excalidrawAPI }: { excalidraw
   const { members } = useMembers();
   
   const clientId = useUserStore(store => store.clientId);
-  const cursorThrottleRef = useRef<NodeJS.Timeout>(null);
-  const pendingCollaboratorsRef = useRef(new Map());
+  const cursorThrottleRef = useRef<NodeJS.Timeout | null>(null);
+  const latestCursorUpdateRef = useRef<{ clientId: string; position: { x: number; y: number } } | null>(null);
+  
+  useEffect(() => {
+    return () => {
+      if (cursorThrottleRef.current) {
+        clearTimeout(cursorThrottleRef.current);
+      }
+    };
+  }, []);
   
   useCursors((cursorUpdate) => {
-    const state = excalidrawAPI?.getAppState();
-    const x = cursorUpdate.position.x;
-    const y = cursorUpdate.position.y;
-    
-    pendingCollaboratorsRef.current = new Map();
-    
-    const currentCollaborators = state?.collaborators as Map<string, Collaborator> || new Map();
-    
-    members.forEach((value) => {
-      const isCurrentUser = value.clientId === clientId;
-      const pointer = { ...currentCollaborators.get(value.clientId)?.pointer, renderCursor: !isCurrentUser };
-      if (value.clientId === cursorUpdate.clientId) {
-        pointer.x = x;
-        pointer.y = y;
-      }
-      pendingCollaboratorsRef.current.set(value.clientId, {
-        username: value.profileData?.username || '',
-        avatarUrl: value.profileData?.avatar || '',
-        pointer,
-        isCurrentUser,
-      });
-    });
+    latestCursorUpdateRef.current = cursorUpdate;
     
     if (cursorThrottleRef.current) {
       return;
     }
     
-    cursorThrottleRef.current = setTimeout(() => {
-      // console.info('updateScene cols cur', pendingCollaboratorsRef.current);
-      excalidrawAPI?.updateScene({ collaborators: pendingCollaboratorsRef.current });
+    const processCursor = () => {
+      const update = latestCursorUpdateRef.current;
+      if (!update) return;
+      
+      const state = excalidrawAPI?.getAppState();
+      const x = update.position.x;
+      const y = update.position.y;
+      
+      const currentCollaborators = state?.collaborators as Map<string, Collaborator> || new Map();
+      const updatedCollaborators = new Map();
+      
+      members.forEach((value) => {
+        const isCurrentUser = value.clientId === clientId;
+        const pointer = { ...currentCollaborators.get(value.clientId)?.pointer, renderCursor: !isCurrentUser };
+        if (value.clientId === update.clientId) {
+          pointer.x = x;
+          pointer.y = y;
+        }
+        updatedCollaborators.set(value.clientId, {
+          username: value.profileData?.username || '',
+          avatarUrl: value.profileData?.avatar || '',
+          pointer,
+          isCurrentUser,
+        });
+      });
+      
+      excalidrawAPI?.updateScene({ collaborators: updatedCollaborators });
       cursorThrottleRef.current = null;
-    }, 100);
+    };
     
+    cursorThrottleRef.current = setTimeout(processCursor, 80);
   });
   
   return null;
@@ -70,16 +84,9 @@ const SyncMembers = memo(function SyncMembersCmp({ excalidrawAPI }: { excalidraw
 
 const getElementKey = (element: OrderedExcalidrawElement) => {
   return `${element.version}:${element.versionNonce}-${element.isDeleted}`;
-  // if (element.type === 'freedraw') {
-  //   return JSON.stringify({
-  //     version: element.version,
-  //     points: element.points,
-  //     lastCommittedPoint: element.lastCommittedPoint,
-  //     isDeleted: element.isDeleted,
-  //   });
-  // }
-  // return JSON.stringify({ version: element.version, isDeleted: element.isDeleted });
 };
+
+// const MAX_CACHE_SIZE = 10000;
 
 const getCachedElements = (data: Record<string, string> | undefined, lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
   
@@ -95,9 +102,6 @@ const getCachedElements = (data: Record<string, string> | undefined, lastVersion
   
   let hasNewData = false;
   for (const element of elements) {
-    // if (lastVersions.current.get(elementParsed.id) !== elementParsed.version) {
-    //   hasNewData = true;
-    // }
     if (lastVersions.current.get(element.id) !== getElementKey(element)) {
       elementsCacheRef.current.set(element.id, element);
       lastVersions.current.set(element.id, getElementKey(element));
@@ -105,15 +109,20 @@ const getCachedElements = (data: Record<string, string> | undefined, lastVersion
     }
   }
   
+  // if (elementsCacheRef.current.size > MAX_CACHE_SIZE) {
+  //   const entriesToDelete = elementsCacheRef.current.size - MAX_CACHE_SIZE;
+  //   const keysIterator = elementsCacheRef.current.keys();
+  //   for (let i = 0; i < entriesToDelete; i++) {
+  //     const key = keysIterator.next().value;
+  //     if (key) {
+  //       elementsCacheRef.current.delete(key);
+  //       lastVersions.current.delete(key);
+  //     }
+  //   }
+  // }
+  
   return { hasNewData, elements };
 };
-
-// const syncElements = (elements: readonly Ordered<NonDeletedExcalidrawElement>[], lastVersions: RefObject<Map<string, string>>, elementsCacheRef: RefObject<Map<string, OrderedExcalidrawElement>>) => {
-//   for (const element of elements) {
-//     elementsCacheRef.current.set(element.id, element);
-//     lastVersions.current.set(element.id, getElementKey(element));
-//   }
-// };
 
 const delay = 200;
 
@@ -122,7 +131,6 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
   const realtimeClient = useAblyStore(store => store.realtimeClient);
   const channel = useMemo(() => realtimeClient?.channels.get('room:' + roomKey, { modes: [ 'OBJECT_SUBSCRIBE', 'OBJECT_PUBLISH' ] }), [ realtimeClient, roomKey ]);
   const [ liveObject, setLiveObject ] = useState<PathObject<LiveMap<Record<string, Value>>> | null>(null);
-  const [ syncing ] = useState(false);
   const [ starting, setStarting ] = useState(true);
   
   useEffect(() => {
@@ -157,11 +165,12 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
   
   const lastVersionsRef = useRef(new Map());
   const elementsCacheRef = useRef<Map<string, OrderedExcalidrawElement>>(new Map());
+  const initTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   
   useEffect(() => {
     const elementsObject = liveObject?.get('elements');
     if (elementsObject && excalidrawAPI) {
-      setTimeout(() => {
+      initTimeoutRef.current = setTimeout(() => {
         try {
           const { elements } = getCachedElements(elementsObject.compact(), lastVersionsRef, elementsCacheRef);
           excalidrawAPI.updateScene({
@@ -169,13 +178,18 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
             elements,
             captureUpdate: CaptureUpdateAction.NEVER,
           });
-          // syncElements(excalidrawAPI.getSceneElements() ?? [], lastVersionsRef, elementsCacheRef);
           setStarting(false);
         } catch (err) {
           consoleError('Failed to init Excalidraw data:', err);
         }
       }, 2000);
     }
+    
+    return () => {
+      if (initTimeoutRef.current) {
+        clearTimeout(initTimeoutRef.current);
+      }
+    };
   }, [ excalidrawAPI, lastVersionsRef, liveObject ]);
   
   const updatesDebounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -205,7 +219,6 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
               elements,
               captureUpdate: CaptureUpdateAction.NEVER,
             });
-            // syncElements(excalidrawAPI.getSceneElements() ?? [], lastVersionsRef, elementsCacheRef);
           }
           updatesDebounceTimeoutRef.current = null;
         };
@@ -233,7 +246,6 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
     
     const flushQueue = async () => {
       try {
-        // setSyncing(stateRef.current.publishQueue.size > 0);
         if (stateRef.current.isPublishing || stateRef.current.publishQueue.size === 0) {
           return;
         }
@@ -279,7 +291,6 @@ const useObject = (roomKey: string, excalidrawAPI: ExcalidrawImperativeAPI | nul
   }, [ channel, liveObject ]);
   
   return {
-    syncing,
     starting,
     liveObject,
     onChangeElements: useCallback((elements: OrderedExcalidrawElement[]) => {
@@ -303,11 +314,11 @@ export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string })
   const { Link } = useUIStore(store => store.components);
   const searchParams = useRouterStore(store => store.searchParams);
   const setSearchParams = useRouterStore(store => store.setSearchParams);
+  const t = useI18nStore(store => store.i18n.t);
   const roomKey = searchParams.get(QueryParamKey.ROOM);
-  const onChangeDebounceTimeoutRef = useRef<NodeJS.Timeout>(null);
+  const onChangeDebounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const {
     starting,
-    syncing,
     liveObject,
     onChangeElements,
     lastVersionsRef,
@@ -332,7 +343,7 @@ export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string })
           },
         });
       } catch (err) {
-        console.error('Failed to parse Excalidraw data:', err);
+        consoleError('Failed to parse Excalidraw data:', err);
       }
     }
   }, [ excalidrawAPI, excalidrawKey ]);
@@ -352,10 +363,10 @@ export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string })
         zIndex: 'var(--zi-excalidraw)',
       }}
     >
-      {(starting || syncing) && (
+      {starting && (
         <div className="jk-overlay-backdrop jk-br-ie jk-overlay jk-row extend">
           <div className="jk-row" style={{ alignItems: 'baseline' }}>
-            <T className="tt-se">{starting ? 'starting' : 'syncing'}</T>&nbsp;
+            <T className="tt-se">starting</T>&nbsp;
             <div className="dot-flashing" />
           </div>
         </div>
@@ -370,7 +381,11 @@ export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string })
           positionRef.current.y = -appState.scrollY;
           positionRef.current.zoom = appState.zoom.value;
           const data = { appState };
-          localStorage.setItem(LOCAL_STORAGE_KEY(excalidrawKey), JSON.stringify(data));
+          try {
+            localStorage.setItem(LOCAL_STORAGE_KEY(excalidrawKey), JSON.stringify(data));
+          } catch (err) {
+            consoleError('Failed to save to localStorage:', err);
+          }
           const isFinishedAction = appState.cursorButton === 'up';
           
           if (onChangeDebounceTimeoutRef.current) {
@@ -399,7 +414,11 @@ export function ExcalidrawViewPage({ excalidrawKey }: { excalidrawKey: string })
         }}
         renderTopRightUI={() => {
           return (
-            <div className="jk-row gap" style={{ marginRight: 16 }}>
+            <div className="jk-row gap nowrap" style={{ marginRight: 16 }}>
+              <CopyToClipboard
+                text={`${window.location.origin}/${excalidrawKey}`}
+                tooltip={t('copy link and share')}
+              />
               <Link href="/">
                 <Button size="tiny">
                   <T className="tt-se">exit</T>
