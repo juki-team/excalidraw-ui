@@ -17,7 +17,7 @@
     "@juki-team/commons": "^0.0.1062",
     "@vercel/analytics": "^1.6.1",
     "ably": "^2.17.1",
-    "next": "16.1.6",
+    "next": "16.2.6",
     "react": "19.2.3",
     "react-dom": "19.2.3"
   },
